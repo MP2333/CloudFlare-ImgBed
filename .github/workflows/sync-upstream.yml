@@ -42,6 +42,16 @@ jobs:
           ALLOW_BREAKING_UPDATE: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_breaking_update == true }}
         run: bash .github/breaking-updates/scripts/breaking-update-guard.sh check
 
+      - name: Validate upstream sync token
+        if: steps.breaking_guard.outputs.blocked != 'true'
+        env:
+          UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
+        run: |
+          if [[ -z "$UPSTREAM_SYNC_TOKEN" ]]; then
+            echo "::error::Configure the UPSTREAM_SYNC_TOKEN repository secret with Contents: write and Workflows: write permissions."
+            exit 1
+          fi
+
       - name: Sync upstream changes
         id: sync
         if: steps.breaking_guard.outputs.blocked != 'true'
@@ -50,7 +60,7 @@ jobs:
           upstream_sync_repo: MarSeventh/CloudFlare-ImgBed
           upstream_sync_branch: main
           target_sync_branch: main
-          target_repo_token: ${{ secrets.GITHUB_TOKEN }}
+          target_repo_token: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
           test_mode: false
 
       - name: Complete breaking update notices
